@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find Your Dream Property</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 10px;
+      background: #f9f9f9;
+    }
+    .search-container {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 20px;
+      text-align: center;
+    }
+    label {
+      display: block;
+      margin: 10px 0 5px;
+      font-size: 14px;
+    }
+    select, input, button {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      background: #007BFF;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+    .property {
+      background: #fff;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .carousel img {
+      width: 100%;
+      height: auto;
+      display: none;
+      border-radius: 8px;
+    }
+    .carousel img.active {
+      display: block;
+    }
+    .popup {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .popup-content {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+    }
+    .popup-close {
+      float: right;
+      cursor: pointer;
+      font-weight: bold;
+      color: red;
+    }
+    .buttons-container {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .enquire-button, .view-reel-button {
+      flex: 1;
+      margin: 5px;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .enquire-button {
+      background: #28a745;
+      color: white;
+    }
+    .view-reel-button {
+      background: #ff5733;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="search-container">
+    <h1>Find Your Dream Property</h1>
+    <label>Property Type:
+      <select id="type" onchange="toggleBedrooms()">
+        <option value="">Any</option>
+        <option value="Plot">Plot</option>
+        <option value="Farm Land">Farm Land</option>
+        <option value="Commercial">Commercial Property</option>
+        <option value="Apartment">Flat</option>
+        <option value="Row">Row House</option>
+        <option value="Bungalow">Bungalow</option>
+      </select>
+    </label>
+
+    <label>Max Budget:
+      <select id="maxBudget">
+        <option value="">Any</option>
+        <option value="Below 20 Lakh">Below 20 Lakh</option>
+        <option value="20-35 Lakh">20-35 Lakh</option>
+        <option value="35-50 Lakh">35-50 Lakh</option>
+        <option value="50 Lakh Above">50 Lakh Above</option>
+      </select>
+    </label>
+
+    <div id="bedroomsDiv" style="display:none;">
+      <label>Bedrooms:
+        <select id="bedrooms">
+          <option value="">Any</option>
+          <option value="1BHK">1BHK</option>
+          <option value="2BHK">2BHK</option>
+          <option value="3+ BHK">3+ BHK</option>
+        </select>
+      </label>
+    </div>
+
+    <button id="searchButton" onclick="searchProperties()">Search</button>
+  </div>
+
+  <div id="results"></div>
+
+  <!-- Popup -->
+  <div id="popup" class="popup">
+    <div class="popup-content">
+      <span class="popup-close" onclick="closePopup()">X</span>
+      <h3>Notification</h3>
+      <p id="popupMessage"></p>
+      <input id="name" type="text" placeholder="Name" />
+      <input id="whatsapp" type="text" placeholder="WhatsApp Number" />
+      <button onclick="saveCustomerInfo()">Save Info</button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgBmU7besI0dGNAKqv5D26uw7nSBi04D1KpiOv-NF0z_n6DWb0Y-CNNPcUzUhZs0EN/exec"; // replace with your deployed Apps Script Web App URL
+    let popupDisplayed = false;
+
+    function toggleBedrooms() {
+      const type = document.getElementById('type').value;
+      document.getElementById('bedroomsDiv').style.display =
+        (type === 'Row' || type === 'Apartment' || type === 'Bungalow') ? 'block' : 'none';
+    }
+
+    function searchProperties() {
+      const searchButton = document.getElementById('searchButton');
+      searchButton.disabled = true;
+      searchButton.innerHTML = "Searching...";
+
+      const type = document.getElementById('type').value;
+      const maxBudget = document.getElementById('maxBudget').value;
+      const bedrooms = document.getElementById('bedrooms').value;
+
+      fetch(`${SCRIPT_URL}?action=getProperties&type=${type}&budget=${maxBudget}&bedrooms=${bedrooms}`)
+        .then(res => res.json())
+        .then(displayProperties)
+        .catch(handleError)
+        .finally(() => {
+          searchButton.disabled = false;
+          searchButton.innerHTML = "Search";
+        });
+    }
+
+    function displayProperties(result) {
+      const resultsDiv = document.getElementById('results');
+      resultsDiv.innerHTML = '';
+
+      if (result.noPropertiesFound) {
+        showPopup("No properties available. We will notify you when suitable properties are available.");
+        return;
+      }
+
+      result.properties.forEach((property, index) => {
+        const [id, type, price, location, details, agencyNumber, imageUrls, bedrooms, amenities, description, reel] = property;
+
+        const carouselImages = imageUrls
+          .map((url, imgIndex) => `<img src="${url}" class="${imgIndex === 0 ? 'active' : ''}" />`)
+          .join('');
+
+        resultsDiv.innerHTML += `
+          <div class="property">
+            <h3>${type} - ${location}</h3>
+            <p><strong>Price:</strong> ₹${price}</p>
+            <p><strong>Details:</strong> ${details}</p>
+            ${bedrooms ? `<p><strong>Bedrooms:</strong> ${bedrooms}</p>` : ''}
+            <p><strong>Amenities:</strong> ${amenities || 'N/A'}</p>
+            <p><strong>Description:</strong> ${description || 'N/A'}</p>
+            <div class="carousel" id="carousel-${index}">${carouselImages}</div>
+            <div class="buttons-container">
+              <button class="enquire-button" onclick="expressInterest('${details}', '${agencyNumber}')">Enquire Now</button>
+              ${reel ? `<button class="view-reel-button" onclick="viewReel('${reel}')">View Reel</button>` : ''}
+            </div>
+          </div>
+        `;
+        initializeCarousel(`carousel-${index}`);
+      });
+
+      if (!popupDisplayed) {
+        setTimeout(() => showPopup("Properties are available. Save your info to receive updates."), 6000);
+      }
+    }
+
+    function initializeCarousel(id) {
+      const carousel = document.getElementById(id);
+      const images = carousel.querySelectorAll('img');
+      let currentIndex = 0;
+      setInterval(() => {
+        images[currentIndex].classList.remove('active');
+        currentIndex = (currentIndex + 1) % images.length;
+        images[currentIndex].classList.add('active');
+      }, 3000);
+    }
+
+    function expressInterest(details, agencyNumber) {
+      const msg = encodeURIComponent(`Hi, I am interested in this property:\n\n${details}`);
+      window.open(`https://api.whatsapp.com/send/?phone=${agencyNumber}&text=${msg}`, '_blank');
+    }
+
+    function viewReel(url) {
+      window.open(url, '_blank');
+    }
+
+    function showPopup(message) {
+      document.getElementById('popupMessage').innerHTML = message;
+      document.getElementById('popup').style.display = 'flex';
+      popupDisplayed = true;
+    }
+
+    function closePopup() {
+      document.getElementById('popup').style.display = 'none';
+    }
+
+    function saveCustomerInfo() {
+      const name = document.getElementById('name').value;
+      const whatsapp = document.getElementById('whatsapp').value;
+      const type = document.getElementById('type').value;
+      const maxBudget = document.getElementById('maxBudget').value;
+      const bedrooms = document.getElementById('bedrooms').value;
+
+      if (!name || !/^[0-9]{10}$/.test(whatsapp)) {
+        document.getElementById('popupMessage').innerHTML = "Enter valid name and 10-digit WhatsApp number.";
+        return;
+      }
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "storeCustomerInfo", name, whatsapp, type, maxBudget, bedrooms }),
+        headers: { "Content-Type": "application/json" }
+      }).then(() => {
+        document.getElementById('popupMessage').innerHTML = "Your details have been saved!";
+        setTimeout(closePopup, 3000);
+      });
+    }
+
+    function handleError(error) {
+      document.getElementById('results').innerHTML = `<p style="color:red;">Error: ${error}</p>`;
+    }
+  </script>
+</body>
+</html>
